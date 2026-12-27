@@ -143,6 +143,17 @@ html:has(.desk-entrance) { scrollbar-gutter: auto; --ui-zoom: 1; }
   .entry-input input,.entry-form .entry-submit { height: 48px; }
   .entry-form label { margin-bottom: 5px; }
 }
+/* Allow enough room for both lines on short screens with wide viewports. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .entry-cover { min-height: 162px; }
+  .entry-signature { font-size: clamp(17px,3.5vw,21px); margin-bottom: 0; }
+  .entry-motto { font-size: clamp(16px,4.85vw,23px); margin-top: 0; line-height: 1.38; }
+  .entry-cover .film-image { width: min(61vw,clamp(190px,50svh,285px)); inset-inline-end: 3%; }
+}
+@media (max-width: 899px) and (orientation: landscape) {
+  .entry-cover { height: clamp(175px,45svh,225px); }
+  .entry-cover .film-image { width: min(50vw,clamp(215px,58svh,310px)); inset-inline-end: 11%; }
+}
 @media (prefers-reduced-motion:reduce) {
   .desk-film .film-switch circle + circle { transition: none; }
 }
