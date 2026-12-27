@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#092f2f">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>McKAY 채점실</title>
+  <link rel="stylesheet" href="./desk.css">
+  <link rel="stylesheet" href="./intro.css">
+  <script src="./intro.js" defer></script>
+</head>
+<body>
+  <main class="desk-entrance">
+    <section class="entry-cover" aria-label="McKAY 채점실">
+      <figure class="desk-film" aria-label="만년필로 채점하는 예시 영상">
+        <div class="film-image">
+          <video muted playsinline disablepictureinpicture width="1088" height="1088" poster="./mckay-desk-v1.webp" preload="none" aria-hidden="true"></video>
+        </div>
+        <button class="film-switch" type="button" aria-label="채점 영상 재생" hidden>
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="24" cy="24" r="21" opacity=".5"/>
+            <circle id="progress" cx="24" cy="24" r="21" pathLength="100" stroke-width="2" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 24 24)"/>
+            <path class="start" fill="currentColor" d="M19 16l13 8-13 8Z"/>
+            <path class="pause" stroke-width="4" d="M20 16v16m8-16v16"/>
+          </svg>
+        </button>
+      </figure>
+      <div class="entry-signature">
+        <span class="studio-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle class="mark-ring" cx="24" cy="24" r="18.5" stroke-width="2.4"/>
+          <path class="mark-check" stroke-width="3.2" d="m15.5 24.5 6 6.2L33 16.5"/>
+        </svg></span>
+        <b>McKAY 채점실</b>
+      </div>
+      <p class="entry-motto">점수에는 근거를<br><em>최종 판단은 교수가</em></p>
+    </section>
+    <section class="entry-sheet">
+      <div class="entry-body">
+        <h1>모든 점수 옆에<br>학생이 쓴 문장을.</h1>
+        <p class="entry-lead">McKAY 채점실은 PDF로 제출된 수행평가를 루브릭에 따라 채점하고 점수마다 원문 근거를 붙여 주는 교수 전용 도구입니다.</p>
+        <div class="steps" aria-label="채점 순서">
+          <details open><summary>평가기준 세우기</summary><p>과제 목적에 맞춰 평가요소와 수준별 점수 범위를 정합니다. AI로 초안을 만들고 직접 다듬을 수 있습니다.</p></details>
+          <details><summary>PDF 읽기</summary><p>학생 PDF에서 페이지별 글을 뽑아냅니다. 스캔본은 브라우저 안에서 문자 인식을 합니다.</p></details>
+          <details><summary>근거와 함께 채점</summary><p>AI가 평가요소마다 점수를 제안하고 원문에서 찾은 문장을 쪽 번호와 함께 붙입니다. 원문에 없는 인용은 따로 표시합니다.</p></details>
+          <details><summary>교수가 확정</summary><p>점수를 고치면 이유가 기록되고 확정한 결과만 성적표와 보고서로 내보냅니다.</p></details>
+        </div>
+        <button class="staff" type="button" hidden>채점 예시 크게 보기 <span aria-hidden="true">⤢</span></button>
+        <p class="privacy">공개 화면에서는 예시만 볼 수 있습니다. 실제 채점은 교수 전용 환경에서 진행합니다.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

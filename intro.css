@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+:root { --font-head: 'Noto Serif KR','NanumMyeongjo','Batang',serif; --font-ui: 'Pretendard Variable','Malgun Gothic','Apple SD Gothic Neo',sans-serif; }
+body { margin: 0; font: 16px/1.6 var(--font-ui); word-break: keep-all; }
+.studio-mark,.studio-mark svg { width: 42px; height: 42px; display: block; }
+.desk-entrance [hidden],.film-switch .pause,.playing .start { display: none; }
+.film-switch.playing .pause { display: block; }
+h1 { margin: 0; font: 800 clamp(31px,3vw,46px)/1.37 var(--font-head); letter-spacing: -.055em; }
+.entry-lead { margin-bottom: 23px; }
+.steps { counter-reset: step; border-top: 1px solid #c9b790; }
+details { border-bottom: 1px solid #d9cdb9; }
+summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 15px; font-weight: 700; padding: 13px 0; }
+summary::-webkit-details-marker { display: none; }
+summary::before { counter-increment: step; content: counter(step,decimal-leading-zero); color: var(--pinot); font: italic 20px Georgia,serif; }
+summary::after { content: '+'; margin-left: auto; font-size: 19px; color: var(--pinot); }
+details[open] summary::after { content: '−'; }
+details p { margin: 0 4px 16px 37px; font-size: 15px; line-height: 1.75; color: #415755; }
+.staff { display: flex; justify-content: space-between; margin-top: 28px; text-decoration: none; color: white; background: var(--pinot); font-size: 16px; font-weight: 700; padding: 14px 21px; border-radius: 8px; box-shadow: 0 2px #551728; }
+.staff:hover { background: #611c2d; }
+.privacy { font-size: 13px; color: #536560; margin: 16px 0 0; }
+@media (max-width:899px) { h1 { font-size: 28px; } }
+
+.staff { width:100%; border:0; font-family:inherit; cursor:pointer; }
+.desk-film:fullscreen .film-image { inset:0; width:100%; height:100%; transform:none; mask-image:none; background:#071e21; }
+.desk-film:fullscreen .film-image video { object-fit:contain; }
+.entry-cover .desk-film:fullscreen::after { display:none; }
+.desk-film:fullscreen .film-switch { right:20px; bottom:20px; }
