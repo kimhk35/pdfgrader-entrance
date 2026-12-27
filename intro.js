@@ -1,4 +1,5 @@
-import { criteria, scales, original, readExample } from './example.js?v=22';
+import { renderFolio, compareReview, renderPrintRadar } from './folio.js?v=23';
+import { criteria, scales, original, readExample, signed, makeHistory, reviewSummary } from './example.js?v=23';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -46,7 +47,7 @@ function closeOnBackdrop(event) {
     event.target.close();
   }
 }
-for (const box of [guide, cinema]) {
+for (const box of [guide, cinema, $('#reader')]) {
   box.addEventListener('click', closeOnBackdrop);
   box.querySelector('[data-dismiss]').onclick = () => box.close();
 }
@@ -64,11 +65,18 @@ function stop() { film.pause(); large.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 motion.addEventListener('change', () => { if (motion.matches) stop(); });
 const conn = navigator.connection;
-if (!document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
+if (!['#scores','#faculty','#feedback'].includes(location.hash) && !document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
 updateVideo();
 
+let pendingScene = -1;
+let sceneFrame = 0;
+function releaseScene() {
+  pendingScene = -1;
+  cancelAnimationFrame(sceneFrame);
+}
 function showStill() {
-  $('#chapters').hidden = true;
+  releaseScene();
+  $('#chapters').hidden = $('#follow-clip').hidden = true;
   large.hidden = true;
   $('#movie-name').textContent = '채점 예시';
   $('#still-message').hidden = false;
@@ -76,13 +84,54 @@ function showStill() {
 expand.onclick = () => {
   show(cinema);
   if (film.error || large.error) return showStill();
+  $('#follow-clip').hidden = false;
   start(large, 0);
+  syncChapter();
 };
 large.addEventListener('error', showStill);
-cinema.addEventListener('close', () => large.pause());
-for (const button of chapters) button.onclick = () => start(large, Number(button.dataset.time));
+cinema.addEventListener('close', () => { releaseScene(); large.pause(); });
+// Hold a chosen scene while the reader decides whether to open its rubric.
+function pickScene(i) {
+  releaseScene();
+  pendingScene = i;
+  syncChapter();
+  if (!large.readyState) return;
+  const end = Number(chapters[i+1]?.dataset.time ?? large.duration);
+  const target = Number.isFinite(end) ? end - .22 : Number(chapters[i].dataset.time);
+  for (let r=0;r<large.seekable.length;r++) {
+    if (large.seekable.start(r)<=target && target<=large.seekable.end(r)) {
+      large.pause();
+      large.currentTime = target;
+      releaseScene();
+      syncChapter();
+      return;
+    }
+  }
+  // On a server without byte ranges keep the requested link active and
+  // play to the right frame. Asking to seek there would jump back to zero.
+  if (large.currentTime > target) large.currentTime = 0;
+  start(large);
+  const hold = () => {
+    if (pendingScene !== i || !cinema.open || large.paused) return;
+    if (large.currentTime < target) {
+      sceneFrame = requestAnimationFrame(hold);
+      return;
+    }
+    large.pause();
+    releaseScene();
+    syncChapter();
+  };
+  sceneFrame = requestAnimationFrame(hold);
+}
+for (const [i,button] of chapters.entries()) button.onclick = () => pickScene(i);
+large.addEventListener('loadedmetadata',()=>{ if (pendingScene>=0) pickScene(pendingScene); });
+large.addEventListener('pointerdown',releaseScene);
+$('#follow-clip').addEventListener('focus',()=>large.pause());
+$('#follow-clip').addEventListener('pointerdown',()=>large.pause());
 function syncChapter() {
-  const current = chapters.filter(button => Number(button.dataset.time) <= large.currentTime).pop();
+  const current = chapters[pendingScene] ?? chapters.filter(button => Number(button.dataset.time) <= large.currentTime).pop();
+  const caption = current && current !== chapters[3] ? current.textContent+' 기준 검토하기' : '다섯 항목 검토하기';
+  if ($('#follow-clip').textContent !== caption) $('#follow-clip').textContent = caption;
   for (const button of chapters) {
     if (button === current) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
@@ -95,7 +144,9 @@ const panels = tabs.map(button => $('#' + button.getAttribute('aria-controls')))
 let scores = original.slice();
 const scale = $('#scale');
 let audience = 'student';
-
+const edits = makeHistory();
+let activeStep = 0;
+let selectedCriterion = -1;
 
 // History only identifies a view. Scores and notes are never placed in a URL.
 function bookmark(at) {
@@ -113,9 +164,16 @@ function activate(at, focus = true, save = true) {
     panels[i].setAttribute('role', 'tabpanel');
     panels[i].setAttribute('aria-labelledby', button.id);
   });
+  activeStep = at;
+  updateDesk();
   if (!focus) return;
   tabs[at].focus({preventScroll:true});
   const rect = $('#exercise').getBoundingClientRect();
+  if (innerWidth < 900 && at > 0 && rect.bottom + scrollY <= innerHeight + 64) {
+    window.scrollTo({top:0,behavior:'instant'});
+    return;
+  }
+  if (matchMedia('(min-width:900px)').matches && innerHeight>650 && rect.top>=0) return;
   if (rect.top < 0 || rect.bottom > window.innerHeight) {
     $('#exercise').scrollIntoView({block:'start',behavior:'instant'});
   }
@@ -160,13 +218,18 @@ function makeRow(row,i) {
   detail.append(el('p', row.question), revision);
   name.setAttribute('aria-controls',detail.id);
   name.onclick = () => {
-    detail.hidden = !detail.hidden;
-    name.setAttribute('aria-expanded',String(!detail.hidden));
+    focusRow(detail.hidden ? i : -1,false);
   };
   const bar = el('progress');
   bar.max = row.max;
   bar.setAttribute('aria-hidden','true');
-  name.append(bar);
+  const track = el('span');
+  track.className = 'bar-track';
+  const baseline = el('i');
+  baseline.className = 'baseline';
+  baseline.style.left = (row.initial / row.max * 100) + '%';
+  track.append(bar,baseline);
+  name.append(track);
   const value = el('span');
   const number = el('b');
   value.append(number,' / ' + row.max);
@@ -176,8 +239,9 @@ function makeRow(row,i) {
     btn.onclick = () => {
       const n = scores[i]+step;
       if (n < 0 || n > row.max) return;
-      scores[i] = n;
-      refresh(row.title+' '+n+'점. ');
+      const next = scores.slice();
+      next[i] = n;
+      edit(next,Number(scale.value),i,row.title+' '+n+'점. ');
     };
     return btn;
   };
@@ -185,14 +249,26 @@ function makeRow(row,i) {
   item.append(name,minus,value,plus,detail);
   $('#criteria').append(item);
   const print = el('div'), printVal = el('b'), printBar = bar.cloneNode();
+  const printTrack = el('span');
+  printTrack.className = 'bar-track';
+  printTrack.append(printBar,baseline.cloneNode());
   const before = el('span',row.initial + ' / ' + row.max);
-  before.className = 'teacher-only';
-  print.append(el('span',row.title),printBar,before,printVal);
+  const diff = el('small');
+  diff.className = 'row-diff';
+  name.firstElementChild.append(diff);
+  const printDifference = el('b');
+  before.className = printDifference.className = 'teacher-only';
+  print.append(el('span',row.title),printTrack,before,printVal,printDifference);
   $('#print-rows').append(print);
   return point => {
     number.textContent = point;
+    diff.textContent = point===row.initial ? '' : signed(point-row.initial);
+    item.classList.toggle('increased',point>row.initial);
+    item.classList.toggle('touched',i===selectedCriterion);
     revision.textContent = '예시 ' + row.initial + '점 → 검토 ' + point + '점';
     print.classList.toggle('changed', point !== row.initial);
+    print.classList.toggle('gain', point > row.initial);
+    printDifference.textContent = point===row.initial ? '유지' : signed(point-row.initial);
     bar.value = printBar.value = point;
     printVal.textContent = point + ' / ' + row.max;
     item.classList.toggle('changed',point !== row.initial);
@@ -211,28 +287,40 @@ function refresh(message) {
   put('#print-formula','환산점수는 정수로 반올림합니다.   ' + formula+rounding);
   $('#evidence .next').firstChild.nodeValue = report.changes.length ? '검토 중인 ' + report.total + '점 보기' : '87점의 채점 내역 보기';
   const student = audience === 'student';
-  const delta = report.delta ? (report.delta > 0 ? '+' : '−') + Math.abs(report.delta) + '점' : '변동 없음';
-  put('#diff', report.changes.length ? '총점 ' + delta : '최초 87점');
+  const state = edits.snapshot();
+  $('#step-back').disabled = !state.canUndo;
+  $('#step-forward').disabled = !state.canRedo;
+  const initial = readExample(original,report.scale);
+  const convertedDelta = report.scaled-initial.scaled;
+  put('#scaled-change',report.changes.length ? convertedDelta ? '환산 '+signed(convertedDelta)+'점' : '환산점수 유지' : '정수 반올림');
+  $('#comparison').hidden = student;
+  $('#focus-wrap').hidden = !student;
+  if (!student) compareReview(report,scores,$('#comparison'),follow);
+  $('#review .next').firstChild.nodeValue = student ? '피드백지 보기' : '교수용 보고서 보기';
+  const pick = activePractice(scores);
+  if (student) renderPrintRadar($('#paper-radar'),scores,pick);
+  updateDesk();
+  const delta = report.delta ? signed(report.delta) + '점' : '총점 유지';
+  put('#diff', report.changes.length ? report.changes.length+'개 수정 / '+delta : '최초 87점');
   $('.print-sheet').classList.toggle('for-teacher', !student);
   put('#notes-title',student ? '내 문장 고쳐 쓰기' : '교수 검토 메모');
   put('[data-title]',student ? '학생 피드백지' : '교수용 보고서');
   put('[data-topic]',student ? '글에서 찾은 관점' : '점수 검토 내역');
   put('[data-comment]',student ?
     'AI가 바로 설명해 주는 장점과 잘못된 피드백이 오개념을 키울 가능성을 함께 짚었습니다.' :
-    report.changes.length ? '최초 87점 → 검토 ' + report.total + '점 (' + delta + '). ' + report.changes.join(' / ') :
+    report.changes.length ? reviewSummary(report) :
     '다섯 항목의 예시 점수를 그대로 적용했습니다. ' + formula + rounding);
-  put('[data-topic2]',student ? '다음 글쓰기 제안' : '검토할 항목');
-  put('[data-action]',student ? report.next : report.total === report.max ?
+  put('[data-topic2]',student ? '다음 글쓰기 제안 / ' + (pick>=0?criteria[pick].title:'심화 질문') : '검토할 항목');
+  put('[data-action]',student ? (pick>=0 ? criteria[pick].next : report.next) : report.total === report.max ?
     '모든 항목이 만점입니다. 수업 사례를 다른 교과까지 넓혀 보도록 안내할 수 있습니다.' :
     report.lowest.length === criteria.length ? '다섯 항목의 득점 비율이 같습니다. 같은 수준의 근거가 각 항목에 있는지 확인하세요.' :
     report.lowest.map(row => row.title).join(' / ') + '의 득점 비율이 가장 낮습니다. 해당 평가기준과 원문 근거를 다시 대조해 보세요.');
   if (message) say(message+'원점수 ' + report.total + '점. 환산점수 ' + report.scale + '점 만점 중 ' + report.scaled + '점.');
 }
-scale.onchange = () => refresh('환산 만점 변경. ');
+scale.onchange = () => edit(scores,Number(scale.value),selectedCriterion,'환산 만점 변경. ');
 $('#reset-grades').onclick = () => {
-  scores = original.slice();
-  scale.value = '30';
-  refresh('처음 점수로 복원했습니다. ');
+  focusRow(-1,false);
+  edit(original,30,-1,'처음 점수로 복원했습니다. ');
 };
 function chooseDocument(type) {
   audience = type;
@@ -244,12 +332,98 @@ for (const button of all('[data-doc]')) button.onclick = () => {
   bookmark(2);
 };
 $('#print-report').onclick = () => window.print();
+function activePractice(points) {
+  const selected = $('#practice').value;
+  if (selected !== 'auto') return Number(selected);
+  const rep = readExample(points,Number(scale.value));
+  return rep.total === rep.max ? -1 : criteria.indexOf(rep.lowest[0]);
+}
+function viewName() {
+  return activeStep === 2 ? audience : 'review';
+}
+function updateDesk() {
+  const live = activeStep !== 0;
+  if (live) film.pause();
+  $('.entry-cover').classList.toggle('is-live',live);
+  $('.folio-scene').hidden = !live;
+  $('.desk-film').hidden = live;
+  $('#open-sheet').hidden = live;
+  $('#headline').hidden = live;
+  $('.entry-lead').hidden = live;
+  $('.work-heading').hidden = !live;
+  $('.entry-sheet').setAttribute('aria-labelledby',live ? 'work-title' : 'headline');
+  if (!live) return;
+  const name = { student:'학생 피드백지',teacher:'교수용 보고서',review:'채점 기록' }[viewName()];
+  put('#scene-label',name);
+  put('#zoom-inline span',activeStep===2 ? '그래프 보기':'채점지 보기');
+  renderFolio($('#live-folio'),scores,Number(scale.value),viewName(),selectedCriterion,activePractice(scores));
+}
+function showVersion(which) {
+  const points = which==='initial' ? original : scores;
+  const max = Number(scale.value);
+  const result = readExample(points,max);
+  const n = readExample(scores,max).changes.length;
+  const mode = viewName();
+  $('#reader-name').textContent = {review:'채점 기록',student:'학생 피드백지',teacher:'교수용 보고서'}[mode];
+  all('[data-version]').forEach(button => button.setAttribute('aria-pressed',String(which===button.dataset.version)));
+  renderFolio($('#flat-folio'),points,max,mode,selectedCriterion,activePractice(points),true);
+  const caption = which==='initial' ? '최초 점수' : n ? n+'개 항목 수정' : '최초 점수와 동일';
+  const detail = mode==='student' ? '축마다 항목별 득점 비율을 나타냅니다.' :
+    n && which!=='initial' ? '바뀐 막대의 세로선은 최초 점수입니다.' : '';
+  put('#change-note',caption + '. 환산점수 ' + result.scaled + ' / ' + max + '. ' + detail);
+}
+function restore(state,message) {
+  if (state.selected !== selectedCriterion && $('.explain[aria-expanded=true]')) focusRow(-1,false);
+  scores = state.points;
+  scale.value = String(state.scale);
+  selectedCriterion = state.selected;
+  refresh(message);
+}
+function edit(points,max,i,message) {
+  restore(edits.push(points,max,i),message);
+}
+function focusRow(i,focus=true) {
+  selectedCriterion = i;
+  for (const [k,button] of all('.explain').entries()) {
+    button.setAttribute('aria-expanded',String(k===i));
+    $('#' + button.getAttribute('aria-controls')).hidden = k!==i;
+  }
+  updateDesk();
+  if (i<0 || !focus) return;
+  const item = all('.explain')[i];
+  item.focus({preventScroll:true});
+  item.parentElement.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function follow(i) {
+  activate(1);
+  focusRow(i);
+}
+$('.source-links').hidden = false;
+all('[data-focus]').forEach(button => {button.onclick = () => follow(Number(button.dataset.focus));});
+$('#follow-clip').onclick = () => {
+  const i = chapters.findIndex(button=>button.getAttribute('aria-current')==='true');
+  cinema.close();
+  follow(i===3 ? -1 : i);
+};
+$('#replay-scene').onclick = () => expand.click();
+for (const button of [$('#folio-zoom'),$('#zoom-inline')]) {
+  button.onclick = () => { showVersion('review'); show($('#reader')); };
+}
+for (const button of all('[data-version]')) button.onclick = () => showVersion(button.dataset.version);
+$('#step-back').onclick = () => restore(edits.undo(),'되돌렸습니다. ');
+$('#step-forward').onclick = () => restore(edits.redo(),'다시 적용했습니다. ');
+for (const [i,row] of criteria.entries()) $('#practice').add(new Option(row.title,String(i)));
+$('#practice').onchange = () => {
+  refresh();
+  say($('#report [data-action]').textContent);
+};
+
 $('[role=tablist]').hidden = false;
 function route(initial) {
   const hash = location.hash;
   const at = hash === '#scores' ? 1 : ['#feedback','#faculty'].includes(hash) ? 2 : 0;
   if (at === 2) chooseDocument(hash === '#faculty' ? 'teacher' : 'student');
-  activate(at,!initial || at !== 0,false);
+  activate(at,!initial,false);
 }
 window.addEventListener('hashchange', () => route(false));
 refresh();

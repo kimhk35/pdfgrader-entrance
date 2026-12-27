@@ -33,3 +33,41 @@ export function readExample(points, scale) {
     [row.title + ' ' + row.initial + ' → ' + points[i] + '점']);
   return { total, max, value, scaled, scale, delta, changes, target, next, lowest };
 }
+
+export function signed(n) {
+  return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+}
+
+export function reviewSummary(report) {
+  const n = report.changes.length;
+  if (!n) return '최초 점수와 같습니다. 항목별 배점과 검토 점수를 비교하세요.';
+  const first = readExample(original,report.scale);
+  const compare = (before,after) => before === after ? after+'점 유지' : before+' → '+after+'점';
+  return n+'개 항목 수정. 원점수 '+compare(first.total,report.total)+'. 환산점수 '+compare(first.scaled,report.scaled)+'.';
+}
+
+// Only the values of this fictional exercise are kept. A new edit discards redo.
+export function makeHistory() {
+  const entries = [{ points:original.slice(), scale:30, selected:-1 }];
+  let position = 0;
+  const snapshot = () => {
+    const state = entries[position];
+    return { ...state, points:state.points.slice(), canUndo:position>0, canRedo:position<entries.length-1 };
+  };
+  const push = (points,scale,selected) => {
+    readExample(points,scale);
+    const last = entries[position];
+    if (last.scale===scale && points.every((n,i)=>n===last.points[i])) return snapshot();
+    entries.splice(position+1);
+    entries.push({ points:points.slice(),scale,selected });
+    if (entries.length>301) entries.shift();
+    position=entries.length-1;
+    return snapshot();
+  };
+  return {
+    snapshot,
+    push,
+    undo() { position=Math.max(0,position-1); return snapshot(); },
+    redo() { position=Math.min(entries.length-1,position+1); return snapshot(); }
+  };
+}
