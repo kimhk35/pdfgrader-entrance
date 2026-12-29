@@ -1,4 +1,4 @@
-import { criteria, readExample, signed, reviewSummary } from './example.js?v=23';
+import { criteria, readExample, signed, reviewSummary } from './example.js?v=24';
 
 // Page coordinates follow the camera used to render the folio. The page labels
 // stay as vectors at every zoom level and share the numbers used in print.
@@ -85,15 +85,91 @@ function radar(page,points,focus) {
     label(panel,x,y+48,points[i]+' / '+row.max,40,sea,'middle',700,'numeral');
   }
 }
-function pageArt(page,points,scale,view,selected,focus) {
+// One disc is one fictional answer. Every stack shares a common zero.
+function drawStacks(parent, series, selected, id) {
+  const defs=draw(parent,'defs',{});
+  const tones = {
+    green:['#104643','#38897b','#68b8a3','#21675f','#0a413e','#548e7b'],
+    red:['#68172f','#b64a5b','#e48279','#a72c46','#701932','#bb4952'],
+    brass:['#89602d','#db9c50','#f9d694','#d5a153','#885d2e','#cb984e']
+  };
+  for (const [key,colors] of Object.entries(tones)) {
+    const gradient=draw(defs,'linearGradient',{id:id+'-'+key});
+    colors.forEach((color,i)=>draw(gradient,'stop',{offset:[0,.16,.28,.53,.9,1][i],'stop-color':color}));
+  }
+  const group=draw(parent,'g',{'class':'score-stacks'});
+  const floor=448, step=38;
+  const xAt=i=>146+172*i;
+  if (selected>=0) band(group,xAt(selected)-79,10,158,510,'#f6e3ae',14).setAttribute('fill-opacity','.65');
+  for (let level=0;level<=10;level+=2) {
+    const y=floor-level*step;
+    line(group,66,y,913,y,level?'#d1c6ad':muted,level?1.45:2.4).setAttribute('stroke-dasharray',level?'7 7':'none');
+  }
+  series.bands.forEach((bin,i)=>{
+    const x=xAt(i);
+    const stack=draw(group,'g',{'class':'score-stack','data-bin':i});
+    const ellipse = (cy,rx,ry,fill,stroke='none',width=0) =>
+      draw(stack,'ellipse',{cx:x,cy,rx,ry,fill,stroke,'stroke-width':width});
+    if(bin.count) ellipse(floor+6,66,19,'#443719').setAttribute('fill-opacity','.16');
+    for(let j=0;j<bin.count;j++) {
+      const y=floor-step*(j+1);
+      const student=bin.hasStudent && j===bin.count-1;
+      const shade=student?'red':selected===i && !bin.hasStudent?'brass':'green';
+      const color=student?'#ae324a':shade==='brass'?'#f5c980':'#52a292';
+      const rim=student?'#f7d381':shade==='brass'?'#fff0bd':'#b6d6b1';
+      draw(stack,'path',{
+        d:'M'+(x-57)+' '+y+'v35a57 15 0 0 0 114 0v-35Z',
+        fill:'url(#'+id+'-'+shade+')'
+      });
+      ellipse(y,57,15,color,rim,2);
+      if (j===bin.count-1) ellipse(y,44,10,'none',rim,1.6);
+      if (student) label(stack,x,y+39,'A',33,'#fff6d6','middle',750,'numeral');
+    }
+    const y=floor-bin.count*step;
+    const tone=bin.hasStudent?wine:selected===i?'#794818':ink;
+    label(stack,x,y-28,bin.count,49,tone,'middle',750,'numeral');
+    label(stack,x,503,bin.label,39,tone,'middle',650,'numeral');
+  });
+}
+
+export function renderStacks(svg,series) {
+  svg.replaceChildren();
+  drawStacks(svg,series,-1,svg.id);
+  svg.setAttribute('aria-label',describeDistribution(series));
+}
+
+function describeDistribution(series) {
+  return series.title+' '+series.max+'점 만점. 학생 A '+series.current+'점. '+
+    series.bands.map(row=>row.label+'점 '+row.count+'명').join('. ');
+}
+
+function cohortPage(page,series,selected,id) {
+  label(page,65,235,'점수 분포',51,ink,'start',800,'serif');
+  label(page,915,228,series.title+' / '+series.max+'점 만점',37,sea,'end');
+  const body=draw(page,'g',{transform:'translate(0 263)'});
+  drawStacks(body,series,selected,id);
+  label(page,67,850,'원판 1개 = 1명',33,muted);
+  label(page,912,850,'학생 A   '+series.current+'점',37,wine,'end',750);
+  line(page,65,897,915,897,ink,4);
+  const cols=[['가상 학급',series.size+'명'],['평균',series.mean+'점'],['중앙값',series.median+'점']];
+  cols.forEach(([key,value],i)=>{
+    const x=197+293*i;
+    label(page,x,983,key,36,muted,'middle');
+    label(page,x,1071,value,55,i===1?sea:ink,'middle',750,'serif');
+    if(i)line(page,x-146,948,x-146,1090);
+  });
+}
+
+function pageArt(page,points,scale,view,selected,focus,series,id) {
   const student = view==='student';
   const teacher = view==='teacher';
   const info = readExample(points,scale);
   band(page,30,30,920,1144,'#fbf6e8',2).setAttribute('fill-opacity','.10');
   draw(page,'path',{d:'M600 32H32V1172H948V32H828 M600 44H44V1160H936V44H828',fill:'none',stroke:rule,'stroke-width':2});
   label(page,65,126,'McKAY',69,wine,'start',700,'numeral');
-  label(page,367,123,student?'학생 피드백지':teacher?'교수용 보고서':'채점 기록',34,muted);
+  label(page,367,123,series?'통계 비교':student?'학생 피드백지':teacher?'교수용 보고서':'채점 기록',34,muted);
   line(page,65,159,915,159,ink,4);
+  if (series) return cohortPage(page,series,selected,id);
   label(page,65,235,'AI와 교육',53,ink,'start',800,'serif');
   label(page,914,226,student?'항목별 득점 비율':teacher?'검토 전후 비교':'학생 A',33,muted,'end');
   if (student) radar(page,points,focus);
@@ -107,16 +183,20 @@ function pageArt(page,points,scale,view,selected,focus) {
   draw(seal,'path',{d:'M8 -84 C93 -87 152 -50 144 7 S62 87 -19 84 C-114 80 -151 38 -141 -12 C-132 -56 -58 -94 13 -78 Q44 -75 64 -62',fill:'none',stroke:wine,'stroke-width':6,'stroke-linecap':'round'});
   label(seal,0,43,info.total,info.total===100?122:149,wine,'middle',600,'numeral').setAttribute('font-style','italic');
 }
-export function renderFolio(svg,points,scale,view,selected,focus,flat=false) {
+export function renderFolio(svg,points,scale,view,selected,focus,flat=false,series=null) {
   const page = document.createElementNS(svgNS,'g');
   if (!flat) page.setAttribute('transform',paperMatrix);
-  pageArt(page,points,scale,view,selected,focus);
+  pageArt(page,points,scale,view,selected,focus,series,svg.id);
   if (flat) {
     // The binder clip only covers the top rules in the desk view.
     line(page,600,32,828,32);
     line(page,600,44,828,44);
   }
   svg.replaceChildren(page);
+  if (series) {
+    svg.setAttribute('aria-label',describeDistribution(series));
+    return;
+  }
   const info = readExample(points,scale);
   const summary = criteria.map((c,i)=> {
     const guide = view==='student' && focus===i ? '연습 항목 ' : '';

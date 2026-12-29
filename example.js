@@ -12,14 +12,19 @@ export const scales = [10, 15, 20, 25, 30, 40, 50, 100];
 export const original = criteria.map(row => row.initial);
 export const totalOf = list => list.reduce((sum, point) => sum + point, 0);
 const max = totalOf(criteria.map(row => row.max));
+export function convertTotal(total, scale) {
+  if (!scales.includes(scale) || !Number.isInteger(total) || total<0 || total>max)
+    throw new RangeError('예시 점수 범위를 확인하세요.');
+  const value = Number((total * scale / max).toFixed(6));
+  return { value, scaled:Math.round(value) };
+}
 export function readExample(points, scale) {
   if (!scales.includes(scale) || points.length !== criteria.length ||
       criteria.some(({max}, i) => !Number.isInteger(points[i]) || points[i] < 0 || points[i] > max)) {
     throw new RangeError('예시 점수 범위를 확인하세요.');
   }
   const total = totalOf(points);
-  const value = Number((total * scale / max).toFixed(6));
-  const scaled = Math.round(value);
+  const {value,scaled} = convertTotal(total, scale);
   // Compare the fraction earned rather than raw points on different scales.
   const focus = points.reduce((least, point, i) =>
     point * criteria[least].max < points[least] * criteria[i].max ? i : least, 0);

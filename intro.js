@@ -1,5 +1,6 @@
-import { renderFolio, compareReview, renderPrintRadar } from './folio.js?v=23';
-import { criteria, scales, original, readExample, signed, makeHistory, reviewSummary } from './example.js?v=23';
+import { renderFolio, compareReview, renderPrintRadar } from './folio.js?v=24';
+import { criteria, scales, original, readExample, signed, makeHistory, reviewSummary } from './example.js?v=24';
+import { setupStatistics } from './stats.js?v=24';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
@@ -65,7 +66,7 @@ function stop() { film.pause(); large.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 motion.addEventListener('change', () => { if (motion.matches) stop(); });
 const conn = navigator.connection;
-if (!['#scores','#faculty','#feedback'].includes(location.hash) && !document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
+if (!['#scores','#faculty','#feedback','#stats'].includes(location.hash) && !document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
 updateVideo();
 
 let pendingScene = -1;
@@ -150,12 +151,14 @@ let selectedCriterion = -1;
 
 // History only identifies a view. Scores and notes are never placed in a URL.
 function bookmark(at) {
-  const hash = ['#paper','#scores',audience === 'teacher' ? '#faculty' : '#feedback'][at];
+  const hash = ['#paper','#scores',audience === 'teacher' ? '#faculty' : '#feedback','#stats'][at];
   if (location.hash !== hash) history.pushState(null,'',hash);
 }
 function activate(at, focus = true, save = true) {
   if (save) bookmark(at);
-  document.body.classList.toggle('printing',at === 2);
+  document.body.classList.toggle('printing',at === 2 || at === 3);
+  document.body.classList.toggle('statistics',at === 3);
+  if (at===3 && activeStep!==3) stats.resetSelection();
   tabs.forEach((button, i) => {
     const active = at === i;
     button.setAttribute('aria-selected', String(active));
@@ -302,7 +305,7 @@ function refresh(message) {
   updateDesk();
   const delta = report.delta ? signed(report.delta) + '점' : '총점 유지';
   put('#diff', report.changes.length ? report.changes.length+'개 수정 / '+delta : '최초 87점');
-  $('.print-sheet').classList.toggle('for-teacher', !student);
+  $('.report-page').classList.toggle('for-teacher', !student);
   put('#notes-title',student ? '내 문장 고쳐 쓰기' : '교수 검토 메모');
   put('[data-title]',student ? '학생 피드백지' : '교수용 보고서');
   put('[data-topic]',student ? '글에서 찾은 관점' : '점수 검토 내역');
@@ -332,6 +335,11 @@ for (const button of all('[data-doc]')) button.onclick = () => {
   bookmark(2);
 };
 $('#print-report').onclick = () => window.print();
+$('#print-stats').onclick = () => window.print();
+const stats=setupStatistics(
+  max=>edit(scores,max,selectedCriterion,'환산 만점 '+max+'점. '),
+  updateDesk,say
+);
 function activePractice(points) {
   const selected = $('#practice').value;
   if (selected !== 'auto') return Number(selected);
@@ -339,8 +347,9 @@ function activePractice(points) {
   return rep.total === rep.max ? -1 : criteria.indexOf(rep.lowest[0]);
 }
 function viewName() {
-  return activeStep === 2 ? audience : 'review';
+  return activeStep===3 ? 'stats' : activeStep === 2 ? audience : 'review';
 }
+const titles={student:'학생 피드백지',teacher:'교수용 보고서',review:'채점 기록',stats:'통계 비교'};
 function updateDesk() {
   const live = activeStep !== 0;
   if (live) film.pause();
@@ -353,10 +362,17 @@ function updateDesk() {
   $('.work-heading').hidden = !live;
   $('.entry-sheet').setAttribute('aria-labelledby',live ? 'work-title' : 'headline');
   if (!live) return;
-  const name = { student:'학생 피드백지',teacher:'교수용 보고서',review:'채점 기록' }[viewName()];
-  put('#scene-label',name);
-  put('#zoom-inline span',activeStep===2 ? '그래프 보기':'채점지 보기');
-  renderFolio($('#live-folio'),scores,Number(scale.value),viewName(),selectedCriterion,activePractice(scores));
+  const mode=viewName();
+  const max=Number(scale.value);
+  const summary=mode==='stats' ? stats.render(readExample(scores,max).total,max) : null;
+  const caption=$('.live-caption');
+  caption.querySelector('strong').hidden=!!summary;
+  caption.lastElementChild.hidden=!!summary;
+  put('#scene-label',summary ? summary.series.title+' 분포 / 20명' : titles[mode]);
+  put('.work-heading > span',summary?'가상 학급 20명':'학생 A');
+  put('#zoom-inline span',summary?'분포 확대':activeStep===2?'그래프 보기':'채점지 보기');
+  $('#folio-zoom').setAttribute('aria-label',titles[mode]+' 크게 보기');
+  renderFolio($('#live-folio'),scores,max,mode,summary?.index??selectedCriterion,activePractice(scores),false,summary?.series);
 }
 function showVersion(which) {
   const points = which==='initial' ? original : scores;
@@ -364,11 +380,12 @@ function showVersion(which) {
   const result = readExample(points,max);
   const n = readExample(scores,max).changes.length;
   const mode = viewName();
-  $('#reader-name').textContent = {review:'채점 기록',student:'학생 피드백지',teacher:'교수용 보고서'}[mode];
+  $('#reader-name').textContent = titles[mode];
   all('[data-version]').forEach(button => button.setAttribute('aria-pressed',String(which===button.dataset.version)));
-  renderFolio($('#flat-folio'),points,max,mode,selectedCriterion,activePractice(points),true);
+  const summary=mode==='stats' ? stats.snapshot(result.total,max,which==='initial') : null;
+  renderFolio($('#flat-folio'),points,max,mode,summary?.index??selectedCriterion,activePractice(points),true,summary?.series);
   const caption = which==='initial' ? '최초 점수' : n ? n+'개 항목 수정' : '최초 점수와 동일';
-  const detail = mode==='student' ? '축마다 항목별 득점 비율을 나타냅니다.' :
+  const detail = summary ? '붉은 원판은 학생 A입니다.' : mode==='student' ? '축마다 항목별 득점 비율을 나타냅니다.' :
     n && which!=='initial' ? '바뀐 막대의 세로선은 최초 점수입니다.' : '';
   put('#change-note',caption + '. 환산점수 ' + result.scaled + ' / ' + max + '. ' + detail);
 }
@@ -421,7 +438,7 @@ $('#practice').onchange = () => {
 $('[role=tablist]').hidden = false;
 function route(initial) {
   const hash = location.hash;
-  const at = hash === '#scores' ? 1 : ['#feedback','#faculty'].includes(hash) ? 2 : 0;
+  const at = hash === '#stats' ? 3 : hash === '#scores' ? 1 : ['#feedback','#faculty'].includes(hash) ? 2 : 0;
   if (at === 2) chooseDocument(hash === '#faculty' ? 'teacher' : 'student');
   activate(at,!initial,false);
 }

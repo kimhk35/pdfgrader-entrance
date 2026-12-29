@@ -6,14 +6,15 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0a292a">
-  <meta name="description" content="PDF 수행평가의 원문 근거를 살피고 환산점수와 학생 피드백지를 가상 채점 예시로 체험해 보세요.">
+  <meta name="description" content="PDF 수행평가의 원문 근거를 살피고 환산점수와 통계 비교 및 학생 피드백지를 가상 채점 예시로 체험해 보세요.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>McKAY 채점실</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./desk.css?v=23">
-  <link rel="stylesheet" href="./intro.css?v=23">
-  <link rel="stylesheet" href="./folio.css?v=23">
-  <script type="module" src="./intro.js?v=23"></script>
+  <link rel="stylesheet" href="./desk.css?v=24">
+  <link rel="stylesheet" href="./intro.css?v=24">
+  <link rel="stylesheet" href="./folio.css?v=24">
+  <link rel="stylesheet" href="./stats.css?v=24">
+  <script type="module" src="./intro.js?v=24"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
@@ -82,6 +83,7 @@
             <button id="tab-evidence" role="tab" aria-selected="true" aria-controls="evidence"><span>01</span>원문 근거</button>
             <button id="tab-review" role="tab" aria-selected="false" aria-controls="review" tabindex="-1"><span>02</span>점수 검토</button>
             <button id="tab-report" role="tab" aria-selected="false" aria-controls="report" tabindex="-1"><span>03</span>피드백지</button>
+            <button id="tab-stats" role="tab" aria-selected="false" aria-controls="insights" tabindex="-1"><span>04</span>통계 비교</button>
           </div>
           <section id="evidence" class="panel">
             <article class="paper excerpt">
@@ -133,6 +135,33 @@
               <button id="print-report" class="next"><svg class="icon" aria-hidden="true"><use href="#print"/></svg>인쇄 / PDF 저장</button>
             </div>
           </section>
+          <section id="insights" class="panel" hidden>
+            <div class="compare-controls">
+              <div role="group" aria-label="점수 분포 기준" class="stats-switch">
+                <button data-basis="raw" aria-pressed="false">원점수</button>
+                <button data-basis="scaled" aria-pressed="true">환산점수</button>
+              </div>
+              <select id="stat-scale" aria-label="통계 비교 환산 만점"></select>
+            </div>
+            <div class="class-notes">
+              <dl class="metrics">
+                <div><dt>학생 A</dt><dd id="stat-current"></dd></div>
+                <div><dt>학급 평균</dt><dd id="stat-mean"></dd></div>
+                <div><dt>중앙값</dt><dd id="stat-median"></dd></div>
+              </dl>
+              <div class="interval-note"><span id="interval"></span><b id="stat-ties"></b></div>
+            </div>
+            <div class="bins-title"><strong id="bin-heading">구간별 분포</strong><span>구간을 눌러 점수 확인</span></div>
+            <div id="bins" role="group" aria-labelledby="bin-heading"></div>
+            <section class="selection" aria-labelledby="band-label" aria-live="polite" aria-atomic="true">
+              <div><b id="band-label"></b><span id="a-key">학생 A</span><button id="locate-a"><span aria-hidden="true">A</span>학생 A 찾기</button></div>
+              <div id="marks"></div>
+            </section>
+            <div class="report-actions">
+              <button class="back" data-next="review"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>점수 수정</button>
+              <button id="print-stats" class="next"><svg class="icon" aria-hidden="true"><use href="#print"/></svg>통계표 인쇄 / PDF</button>
+            </div>
+          </section>
           <p class="privacy">가상 채점 예시입니다. 변경한 점수는 저장되지 않습니다.</p>
           <span id="notice" role="status" class="sr"></span>
         </div>
@@ -152,6 +181,8 @@
       </ol>
       <aside><b>이 화면에서 해 볼 수 있는 일</b><p>점수 검토에서 항목 이름을 눌러 평가기준을 읽고 항목별 점수와 환산 만점을 바꿔 보세요. 피드백지에서 학생용과 교수용 문서를 각각 인쇄할 수 있습니다.</p>
         <p>채점지는 검토하는 점수에 맞춰 바뀝니다. 크게 보기에서 최초 점수와 비교하세요. 점수를 바꾸거나 초기화한 뒤에는 되돌리기를 사용할 수 있습니다. 교수용 보고서에서 항목을 누르면 해당 평가기준이 열립니다.</p>
+        <p>통계 비교에서는 학생 A와 가상 답안 19건의 점수를 비교합니다. 학생 A의 점수를 바꾸면 평균과 중앙값을 다시 계산합니다. 환산 만점은 점수 검토와 모든 문서에 함께 적용됩니다.</p>
+        <p>점수 구간은 만점의 60%와 70%와 80%와 90%를 기준으로 나눕니다. 환산점수는 각 답안의 점수를 정수로 반올림한 뒤 집계하므로 일부 구간의 인원이 달라질 수 있습니다.</p>
         <p>영상에는 다섯 항목 중 세 항목만 보입니다. 나머지 32점은 체험을 위해 분석의 깊이 18점과 표현 및 구성 14점으로 나눴습니다.</p>
         <p>체험에서는 AI를 호출하지 않습니다. 글쓰기 제안은 자동 추천에서 득점 비율이 가장 낮은 항목에 맞춰 바뀝니다. 다른 항목을 직접 지정할 수도 있습니다. 같은 비율이면 위쪽 항목을 먼저 보여 줍니다. 실제 채점은 교수 로그인으로 이동하세요.</p>
       </aside>
@@ -180,7 +211,27 @@
     </div>
   </dialog>
 
-  <article class="print-sheet" aria-label="체험용 문서 인쇄본">
+  <article class="print-sheet stat-page" aria-label="통계 비교 인쇄본">
+    <header><b>McKAY 채점실</b><span>가상 학급 / 20명</span></header>
+    <h1>원점수와 환산점수 비교</h1>
+    <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; 학생 A 포함</p>
+    <table class="stat-table">
+      <thead><tr><th scope="col">기준</th><th scope="col">만점</th><th scope="col">학생 A</th><th scope="col">평균</th><th scope="col">중앙값</th><th scope="col">최저</th><th scope="col">최고</th></tr></thead>
+      <tbody id="stat-summary"></tbody>
+    </table>
+    <section class="print-plots">
+      <div><h2>원점수 분포</h2><svg role="img" id="plot-raw" viewBox="50 0 880 530" class="folio"></svg></div>
+      <div><h2>환산점수 분포</h2><svg role="img" id="plot-scaled" viewBox="50 0 880 530" class="folio"></svg></div>
+    </section>
+    <p class="stat-key">원판 1개는 학생 1명입니다. 붉은 원판 A는 검토 중인 학생입니다.</p>
+    <h2>학생 A의 점수 환산</h2>
+    <p id="stat-equation"></p>
+    <h2>답안별 점수 대조 <small>원점수가 낮은 순</small></h2>
+    <div id="stat-pairs"></div>
+    <p class="stat-key">각 답안의 원점수를 환산 만점에 맞춰 정수로 반올림한 뒤 평균과 중앙값을 계산했습니다.</p>
+    <footer>체험용 가상 자료입니다. 실제 학생의 성적을 포함하지 않습니다.</footer>
+  </article>
+  <article class="print-sheet report-page" aria-label="체험용 문서 인쇄본">
     <header><b>McKAY 채점실</b><span>가상 채점 예시</span></header>
     <h1 data-title></h1>
     <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; 학생 A</p>
