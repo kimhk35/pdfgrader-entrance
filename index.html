@@ -10,14 +10,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>McKAY 채점실</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./desk.css?v=24">
-  <link rel="stylesheet" href="./intro.css?v=24">
-  <link rel="stylesheet" href="./folio.css?v=24">
-  <link rel="stylesheet" href="./stats.css?v=24">
-  <script type="module" src="./intro.js?v=24"></script>
+  <link rel="stylesheet" href="./desk.css?v=25">
+  <link rel="stylesheet" href="./intro.css?v=25">
+  <link rel="stylesheet" href="./folio.css?v=25">
+  <link rel="stylesheet" href="./stats.css?v=25">
+  <link rel="stylesheet" href="./ledger.css?v=25">
+  <script type="module" src="./intro.js?v=25"></script>
 </head>
 <body>
   <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="ledger-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="17" height="18" rx="3"/><path d="M8 3v18M11 8h7m-7 4h7m-7 4h4M2 8h3m-3 8h3"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></symbol>
@@ -71,6 +73,7 @@
     <section class="entry-sheet" aria-labelledby="headline">
       <div class="entry-body">
         <nav aria-label="채점실 바로가기">
+          <button id="open-ledger" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#ledger-icon"/></svg>학급 채점부</button>
           <button id="how" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="#book"/></svg>이용 안내</button>
           <a class="login" href="https://pdfgrader.mathmckay.kr/login" target="_blank" rel="noopener noreferrer" aria-label="교수 로그인 새 창">교수 로그인<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </nav>
@@ -89,7 +92,7 @@
             <article class="paper excerpt">
               <div class="paper-header"><b>AI와 교육</b><span>분석 보고서 발췌</span></div>
               <blockquote id="source">생성형 AI는 학습자에게 즉각적인 설명을 제공하지만 <mark>교사의 검토 없이 제시된 피드백은 학생의 오개념을 강화할 수 있다.</mark></blockquote>
-              <footer><span><svg class="icon" aria-hidden="true"><use href="#seal"/></svg>학생 A의 글 2쪽</span><button id="highlight" aria-pressed="true" hidden>강조 끄기</button></footer>
+              <footer><span><svg class="icon" aria-hidden="true"><use href="#seal"/></svg><span data-student>학생 A</span>의 글 2쪽</span><button id="highlight" aria-pressed="true" hidden>강조 끄기</button></footer>
             </article>
             <div class="source-links" hidden>
               <span>관련 평가기준</span>
@@ -109,7 +112,7 @@
             <div class="review-foot">
               <button id="step-back" title="되돌리기"><svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg>되돌리기</button>
               <button id="step-forward" title="다시 적용"><svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg>다시 적용</button>
-              <button id="reset-grades"><svg class="icon" aria-hidden="true"><use href="#reset"/></svg>초기화</button></div>
+              <button id="reset-grades" title="현재 학생의 최초 점수와 학급 환산 만점 30점으로 되돌리기"><svg class="icon" aria-hidden="true"><use href="#reset"/></svg>초기화</button></div>
             <button class="next" data-next="report">피드백지 보기<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
           </section>
           <section id="report" class="panel" hidden>
@@ -118,7 +121,7 @@
               <button data-doc="teacher" aria-pressed="false">교수용 보고서</button>
             </div>
             <article class="paper report-preview">
-              <div class="paper-header"><b>AI와 교육</b><span>학생 A</span></div>
+              <div class="paper-header"><b>AI와 교육</b><span data-student>학생 A</span></div>
               <div class="result">
                 <div class="ink-score"><strong data-total></strong><svg viewBox="0 0 110 75" aria-hidden="true"><path d="M57 6C91 5 108 21 105 41S76 71 51 70C19 69 3 57 5 37S36 3 69 9Q77 10 85 14"/></svg></div>
                 <div><span>원점수 <b data-total></b> / 100</span><span>환산점수 <b data-scaled></b> / <i data-scale></i></span></div>
@@ -145,16 +148,16 @@
             </div>
             <div class="class-notes">
               <dl class="metrics">
-                <div><dt>학생 A</dt><dd id="stat-current"></dd></div>
+                <div><dt data-student>학생 A</dt><dd id="stat-current"></dd></div>
                 <div><dt>학급 평균</dt><dd id="stat-mean"></dd></div>
                 <div><dt>중앙값</dt><dd id="stat-median"></dd></div>
               </dl>
               <div class="interval-note"><span id="interval"></span><b id="stat-ties"></b></div>
             </div>
-            <div class="bins-title"><strong id="bin-heading">구간별 분포</strong><span>구간을 눌러 점수 확인</span></div>
+            <div class="bins-title"><strong id="bin-heading">구간별 분포</strong><span>구간 선택 후 점수를 눌러 답안 보기</span></div>
             <div id="bins" role="group" aria-labelledby="bin-heading"></div>
             <section class="selection" aria-labelledby="band-label" aria-live="polite" aria-atomic="true">
-              <div><b id="band-label"></b><span id="a-key">학생 A</span><button id="locate-a"><span aria-hidden="true">A</span>학생 A 찾기</button></div>
+              <div><b id="band-label"></b><span id="a-key" data-student>학생 A</span><button id="locate-a"><span aria-hidden="true" data-letter>A</span><span data-student>학생 A</span> 찾기</button></div>
               <div id="marks"></div>
             </section>
             <div class="report-actions">
@@ -170,6 +173,68 @@
     </section>
   </main>
 
+  <dialog id="ledger" aria-labelledby="ledger-title">
+    <header>
+      <div class="ledger-title"><svg class="icon" aria-hidden="true"><use href="#ledger-icon"/></svg><h2 id="ledger-title">학급 채점부</h2><span>AI와 교육 / 가상 학생 20명</span></div>
+      <button id="print-ledger" aria-label="학급 채점부 인쇄"><svg class="icon" aria-hidden="true"><use href="#print"/></svg><span>채점부 인쇄</span></button>
+      <button data-dismiss aria-label="학급 채점부 닫기" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+    </header>
+    <div class="ledger-tabs">
+      <button id="view-list" aria-pressed="true">답안 목록</button>
+      <button id="view-item" aria-pressed="false">선택한 답안</button>
+    </div>
+    <div class="ledger-layout">
+      <section class="grade-index" aria-label="가상 답안 목록">
+        <div class="sort-line">
+          <button id="match-scale" aria-pressed="false"></button>
+          <select id="grade-order" aria-label="답안 정렬 기준">
+            <option value="name">학생 순</option><option value="high">원점수 높은 순</option>
+            <option value="low">원점수 낮은 순</option><option value="changed">수정한 답안 먼저</option>
+          </select>
+        </div>
+        <div class="grades-scroll" tabindex="0" aria-label="학생별 항목 점수">
+          <div id="grade-cols" class="grade-row"></div>
+          <div id="grade-rows"></div>
+        </div>
+        <div class="ledger-note"><span>항목별 득점 비율</span><span class="color-scale">낮음<i></i><i></i><i></i><i></i><i></i>높음</span></div>
+      </section>
+      <section class="preview-pane" aria-label="답안 미리보기">
+        <div class="preview-scroll">
+          <div class="page-order">
+            <button id="answer-prev" aria-label="이전 답안"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <strong id="answer-name" aria-live="polite"></strong>
+            <button id="answer-next" aria-label="다음 답안"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+          <article class="paper preview-paper">
+            <div class="score-pair"><span>원점수 <b id="sample-total"></b> / 100</span><span>환산점수 <b id="sample-scaled"></b> / <span id="sample-max"></span></span></div>
+            <svg id="sample-plot" class="folio" viewBox="35 226 910 648" role="img"></svg>
+            <div class="radar-key"><span id="sample-key"></span><span><select id="compare-to" aria-label="비교 대상"></select></span></div>
+            <details id="criterion-comparison">
+              <summary>항목별 비교<strong id="criterion-gap" aria-live="polite"></strong></summary>
+              <p>선택한 학생의 점수에서 비교 대상의 점수를 뺀 값입니다. 위에는 득점 비율 차이가 가장 큰 항목을 표시합니다.</p>
+              <table id="criterion-table"></table>
+            </details>
+            <h3>원문 근거 <span>2쪽</span></h3>
+            <blockquote id="sample-evidence"></blockquote>
+            <h3 id="sample-target"></h3>
+            <p id="sample-tip"></p>
+          </article>
+        </div>
+        <div class="open-answer">
+          <button data-open="review"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg>점수 검토</button>
+          <button data-open="feedback">피드백지 보기<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <article class="print-sheet ledger-page">
+    <header><b>McKAY 채점실</b><span>가상 학급 / 20명</span></header>
+    <h1>학급 채점부</h1>
+    <div id="grade-overview" class="byline"></div>
+    <table id="grade-table"></table>
+    <p>항목별 득점 비율이 높을수록 짙은 녹색입니다. 환산점수는 학생별로 정수로 반올림했습니다.</p>
+    <footer>체험용 가상 자료입니다. 실제 학생의 성적을 포함하지 않습니다.</footer>
+  </article>
   <dialog id="guide" aria-labelledby="guide-name">
     <header><h2 id="guide-name">채점실 이용 안내</h2><button data-dismiss aria-label="이용 안내 닫기" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></header>
     <div class="guide-body">
@@ -180,17 +245,18 @@
         <li><b>교수가 확정</b><p>점수를 고치면 이유가 기록되고 확정한 결과만 성적표와 보고서로 내보냅니다.</p></li>
       </ol>
       <aside><b>이 화면에서 해 볼 수 있는 일</b><p>점수 검토에서 항목 이름을 눌러 평가기준을 읽고 항목별 점수와 환산 만점을 바꿔 보세요. 피드백지에서 학생용과 교수용 문서를 각각 인쇄할 수 있습니다.</p>
-        <p>채점지는 검토하는 점수에 맞춰 바뀝니다. 크게 보기에서 최초 점수와 비교하세요. 점수를 바꾸거나 초기화한 뒤에는 되돌리기를 사용할 수 있습니다. 교수용 보고서에서 항목을 누르면 해당 평가기준이 열립니다.</p>
-        <p>통계 비교에서는 학생 A와 가상 답안 19건의 점수를 비교합니다. 학생 A의 점수를 바꾸면 평균과 중앙값을 다시 계산합니다. 환산 만점은 점수 검토와 모든 문서에 함께 적용됩니다.</p>
+        <p>채점지는 검토하는 점수에 맞춰 바뀝니다. 크게 보기에서 최초 점수와 비교하세요. 점수 수정과 되돌리기는 학생별로 관리합니다. 초기화하면 해당 학생의 점수와 학급의 환산 만점이 처음 상태로 돌아갑니다. 교수용 보고서에서 항목을 누르면 해당 평가기준이 열립니다.</p>
+        <p>학급 채점부에서 학생을 선택하면 원문과 글쓰기 제안을 볼 수 있습니다. 같은 환산점수를 받은 답안만 모아 볼 수도 있습니다. 채점부 인쇄는 가상 학생 20명 전체를 담습니다.</p>
+        <p>통계 비교에서 점수를 누르면 해당 답안이 열립니다. 원판 하나가 한 명입니다. 점수를 바꾸면 평균과 중앙값을 다시 계산합니다. 환산 만점은 점수 검토와 모든 문서에 함께 적용됩니다.</p>
         <p>점수 구간은 만점의 60%와 70%와 80%와 90%를 기준으로 나눕니다. 환산점수는 각 답안의 점수를 정수로 반올림한 뒤 집계하므로 일부 구간의 인원이 달라질 수 있습니다.</p>
-        <p>영상에는 다섯 항목 중 세 항목만 보입니다. 나머지 32점은 체험을 위해 분석의 깊이 18점과 표현 및 구성 14점으로 나눴습니다.</p>
+        <p>학생 A의 예시 영상에는 다섯 항목 중 세 항목만 보입니다. 나머지 32점은 체험을 위해 분석의 깊이 18점과 표현 및 구성 14점으로 나눴습니다.</p>
         <p>체험에서는 AI를 호출하지 않습니다. 글쓰기 제안은 자동 추천에서 득점 비율이 가장 낮은 항목에 맞춰 바뀝니다. 다른 항목을 직접 지정할 수도 있습니다. 같은 비율이면 위쪽 항목을 먼저 보여 줍니다. 실제 채점은 교수 로그인으로 이동하세요.</p>
       </aside>
     </div>
   </dialog>
 
   <dialog id="cinema" aria-labelledby="movie-name">
-    <header><h2 id="movie-name">채점 예시 영상</h2><button data-dismiss aria-label="영상 닫기" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></header>
+    <header><h2 id="movie-name">학생 A 채점 예시 영상</h2><button data-dismiss aria-label="영상 닫기" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></header>
     <div class="screen"><video id="large" playsinline muted preload="none" poster="./mckay-desk-v1.webp" controls aria-label="예시 채점 영상"></video></div>
     <div id="chapters" role="group" aria-label="영상에서 다시 볼 장면">
       <button data-time="0">문제 이해</button><button data-time="1.55">근거 활용</button><button data-time="2.58">논리적 전개</button><button data-time="3.72">총점 87</button>
@@ -214,17 +280,17 @@
   <article class="print-sheet stat-page" aria-label="통계 비교 인쇄본">
     <header><b>McKAY 채점실</b><span>가상 학급 / 20명</span></header>
     <h1>원점수와 환산점수 비교</h1>
-    <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; 학생 A 포함</p>
+    <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; <span data-student>학생 A</span> 포함</p>
     <table class="stat-table">
-      <thead><tr><th scope="col">기준</th><th scope="col">만점</th><th scope="col">학생 A</th><th scope="col">평균</th><th scope="col">중앙값</th><th scope="col">최저</th><th scope="col">최고</th></tr></thead>
+      <thead><tr><th scope="col">기준</th><th scope="col">만점</th><th scope="col" data-student>학생 A</th><th scope="col">평균</th><th scope="col">중앙값</th><th scope="col">최저</th><th scope="col">최고</th></tr></thead>
       <tbody id="stat-summary"></tbody>
     </table>
     <section class="print-plots">
       <div><h2>원점수 분포</h2><svg role="img" id="plot-raw" viewBox="50 0 880 530" class="folio"></svg></div>
       <div><h2>환산점수 분포</h2><svg role="img" id="plot-scaled" viewBox="50 0 880 530" class="folio"></svg></div>
     </section>
-    <p class="stat-key">원판 1개는 학생 1명입니다. 붉은 원판 A는 검토 중인 학생입니다.</p>
-    <h2>학생 A의 점수 환산</h2>
+    <p class="stat-key">원판 1개는 학생 1명입니다. 붉은 원판은 선택한 학생을 나타냅니다.</p>
+    <h2><span data-student>학생 A</span>의 점수 환산</h2>
     <p id="stat-equation"></p>
     <h2>답안별 점수 대조 <small>원점수가 낮은 순</small></h2>
     <div id="stat-pairs"></div>
@@ -234,7 +300,7 @@
   <article class="print-sheet report-page" aria-label="체험용 문서 인쇄본">
     <header><b>McKAY 채점실</b><span>가상 채점 예시</span></header>
     <h1 data-title></h1>
-    <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; 학생 A</p>
+    <p class="byline">AI와 교육 &nbsp; / &nbsp; 분석 보고서 &nbsp; / &nbsp; <span data-student>학생 A</span></p>
     <div class="print-score"><div>원점수 <strong data-total></strong> / 100</div><div>환산점수 <strong data-scaled></strong> / <span data-scale></span></div></div>
     <div class="print-visual">
       <div>

@@ -37,7 +37,7 @@
 #bins .has-a progress::-webkit-progress-value { background:linear-gradient(#bf5970,#86243d 75%); }
 #bins .has-a progress { color:#912239; }
 #bins .has-a b::after {
-  content:'A'; display:inline-grid; place-items:center; width:19px; height:19px; margin-left:6px;
+  content:attr(data-id); display:inline-grid; place-items:center; width:19px; height:19px; margin-left:6px;
   font:700 13px Georgia,serif; border-radius:50%; color:#fff9e3; background:var(--red);
 }
 #bins button span:first-of-type { color:#173638; font-weight:650; }
@@ -48,7 +48,7 @@
 .selection>div:first-of-type { min-height:37px; font-size:14px; color:#264a45; }
 #locate-a { font-size:13px; font-weight:650; min-height:37px; color:var(--red); gap:5px; }
 #locate-a:hover { text-decoration:underline; text-underline-offset:4px; }
-#locate-a span { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; border:1px solid currentColor; font:700 12px Georgia,serif; }
+#locate-a span:first-child { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; border:1px solid currentColor; font:700 12px Georgia,serif; }
 #a-key { display:flex; align-items:center; gap:6px; color:var(--red); font-size:13px; }
 #a-key::before { content:''; width:10px; height:10px; border-radius:2px; background:var(--red); }
 #marks { min-height:57px; display:flex; align-items:center; }

@@ -18,7 +18,7 @@ export function convertTotal(total, scale) {
   const value = Number((total * scale / max).toFixed(6));
   return { value, scaled:Math.round(value) };
 }
-export function readExample(points, scale) {
+export function readExample(points, scale, baseline=original) {
   if (!scales.includes(scale) || points.length !== criteria.length ||
       criteria.some(({max}, i) => !Number.isInteger(points[i]) || points[i] < 0 || points[i] > max)) {
     throw new RangeError('예시 점수 범위를 확인하세요.');
@@ -33,10 +33,10 @@ export function readExample(points, scale) {
   const next = total === max
     ? '수학과 글쓰기에서 AI 피드백을 검토할 때 같은 기준을 적용할 수 있을까요? 두 과목의 사례를 비교해 보세요.'
     : criteria[focus].next;
-  const delta = total - totalOf(original);
-  const changes = criteria.flatMap((row,i) => row.initial === points[i] ? [] :
-    [row.title + ' ' + row.initial + ' → ' + points[i] + '점']);
-  return { total, max, value, scaled, scale, delta, changes, target, next, lowest };
+  const delta = total - totalOf(baseline);
+  const changes = criteria.flatMap((row,i) => baseline[i] === points[i] ? [] :
+    [row.title + ' ' + baseline[i] + ' → ' + points[i] + '점']);
+  return { total, max, value, scaled, scale, delta, changes, target, next, lowest, baseline };
 }
 
 export function signed(n) {
@@ -46,14 +46,14 @@ export function signed(n) {
 export function reviewSummary(report) {
   const n = report.changes.length;
   if (!n) return '최초 점수와 같습니다. 항목별 배점과 검토 점수를 비교하세요.';
-  const first = readExample(original,report.scale);
+  const first = readExample(report.baseline,report.scale);
   const compare = (before,after) => before === after ? after+'점 유지' : before+' → '+after+'점';
   return n+'개 항목 수정. 원점수 '+compare(first.total,report.total)+'. 환산점수 '+compare(first.scaled,report.scaled)+'.';
 }
 
 // Only the values of this fictional exercise are kept. A new edit discards redo.
-export function makeHistory() {
-  const entries = [{ points:original.slice(), scale:30, selected:-1 }];
+export function makeHistory(initial=original) {
+  const entries = [{ points:initial.slice(), scale:30, selected:-1 }];
   let position = 0;
   const snapshot = () => {
     const state = entries[position];
@@ -72,6 +72,19 @@ export function makeHistory() {
   return {
     snapshot,
     push,
+    // A scale edit belongs to the answer on which it was made. All other
+    // histories follow that scale without losing their own score edits.
+    syncScale(scale) {
+      if(!scales.includes(scale)) throw new RangeError('환산 만점을 확인하세요.');
+      if(entries[position].scale===scale) return;
+      for(const state of entries) state.scale=scale;
+      for(let i=entries.length-1;i>0;i--) {
+        if(entries[i].points.every((p,k)=>p===entries[i-1].points[k])) {
+          entries.splice(i,1);
+          if(i<=position) position--;
+        }
+      }
+    },
     undo() { position=Math.max(0,position-1); return snapshot(); },
     redo() { position=Math.min(entries.length-1,position+1); return snapshot(); }
   };

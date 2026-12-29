@@ -1,7 +1,8 @@
-import { convertTotal } from './example.js?v=24';
+import { convertTotal, totalOf } from './example.js?v=25';
 
-// Teaching example only. The editable example is counted exactly once.
-const otherTotals = [57,62,66,69,71,73,75,76,78,79,81,82,84,85,86,88,91,94,97];
+import { examples } from './answers.js?v=25';
+
+const initialClass=examples.map(row=>({id:row.id,raw:totalOf(row.points)}));
 export const formatNumber = value => Number(value.toFixed(2)).toString();
 export function formatInterval(low,high) {
   return low === high ? String(low) : low + '–' + high;
@@ -24,17 +25,20 @@ function series(pairs, key, max) {
     };
   });
   return {
-    key, max, title:key==='raw'?'원점수':'환산점수',
+    key, max, title:key==='raw'?'원점수':'환산점수', student:pairs.find(p=>p.focus).id,
     current, mean, median, min:values[0], maxValue:values[n-1],
     same:values.filter(v=>v===current).length, size:n,
     bands, currentBand:bands.findIndex(b=>b.hasStudent)
   };
 }
 
-export function cohort(total,scale) {
-  const pairs = [...otherTotals,total].map((raw,i)=>({
-    raw, scaled:convertTotal(raw,scale).scaled, focus:i===otherTotals.length
-  })).sort((a,b)=>a.raw-b.raw);
+export function cohort(total,scale,rows=initialClass,student='A') {
+  if(rows.filter(row=>row.id===student).length!==1) throw new RangeError('학생을 확인하세요.');
+  const pairs = rows.map(row=>{
+    const focus=row.id===student;
+    const raw=focus ? total : row.raw;
+    return {id:row.id,raw,scaled:convertTotal(raw,scale).scaled,focus};
+  }).sort((a,b)=>a.raw-b.raw || a.id.localeCompare(b.id));
   const raw = series(pairs,'raw',100);
   const scaled = series(pairs,'scaled',scale);
   // The exact range is found with the same rounding as the actual score.

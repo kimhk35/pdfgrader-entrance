@@ -1,6 +1,6 @@
-import { convertTotal, scales } from './example.js?v=24';
-import { cohort, formatNumber } from './cohort.js?v=24';
-import { renderStacks } from './folio.js?v=24';
+import { convertTotal, scales } from './example.js?v=25';
+import { cohort, formatNumber } from './cohort.js?v=25';
+import { renderStacks } from './folio.js?v=25';
 
 const $ = s=>document.querySelector(s);
 const make = (tag,content) => {
@@ -28,24 +28,21 @@ function preparePrint(data) {
   const equation=raw.current+' ÷ 100 × '+scaled.max+' = '+value+
     (value===scaled.current ? '' : ' → '+scaled.current)+'점';
   $('#stat-equation').textContent=equation+'. '+(data.low===data.high?'':note+'. ')+
-    (scaled.same===1?'같은 환산점수를 받은 다른 학생은 없습니다.':'같은 환산점수를 받은 학생은 A를 포함해 '+scaled.same+'명입니다.');
+    (scaled.same===1?'같은 환산점수를 받은 다른 학생은 없습니다.':'같은 환산점수를 받은 학생은 검토 중인 학생을 포함해 '+scaled.same+'명입니다.');
   const list=$('#stat-pairs');
   list.replaceChildren();
   for(let i=0;i<pairs.length;i+=10){
     const table=make('table');
     const chunk=pairs.slice(i,i+10);
     table.setAttribute('aria-label','가상 답안 '+(i+1)+'번부터 '+(i+chunk.length)+'번');
-    for(const key of ['raw','scaled']){
+    for(const key of ['id','raw','scaled']){
       const row=make('tr');
-      const th=make('th',key==='raw'?'원점수':'환산점수');
+      const th=make('th',key==='id'?'학생':key==='raw'?'원점수':'환산점수');
       th.scope='row';
       row.append(th);
       for(const pair of chunk){
         const cell=make('td',pair[key]);
-        if(pair.focus){
-          cell.className='is-a';
-          if(key==='raw')cell.prepend(make('small','A'));
-        }
+        if(pair.focus) cell.className='is-a';
         row.append(cell);
       }
       table.append(row);
@@ -54,10 +51,10 @@ function preparePrint(data) {
   }
 }
 
-export function setupStatistics(changeScale,repaint,announce) {
+export function setupStatistics(changeScale,repaint,announce,book,preview) {
   let basis='scaled';
   let selected=-1;
-  let data;
+  let data,signature;
   let bandButtons=[];
   const modes=Array.from(document.querySelectorAll('[data-basis]'));
   const scale=$('#stat-scale');
@@ -101,8 +98,12 @@ export function setupStatistics(changeScale,repaint,announce) {
     return {button,range,meter,count,ratio};
   });
   function render(total,max) {
-    if(!data || total!==data.raw.current || max!==data.scaled.max) {
-      data=cohort(total,max);
+    const roster=book.roster();
+    const id=book.active.id;
+    const key=id+'-'+max+'-'+roster.map(r=>r.raw).join('/');
+    if(signature!==key) {
+      signature=key;
+      data=cohort(total,max,roster,id);
       resetSelection();
       preparePrint(data);
     }
@@ -119,8 +120,9 @@ export function setupStatistics(changeScale,repaint,announce) {
       const {button,range,meter,count,ratio}=bandButtons[i];
       button.setAttribute('aria-pressed',String(i===chosen()));
       button.classList.toggle('has-a',band.hasStudent);
-      button.setAttribute('aria-label',band.label+'점 '+band.count+'명 '+band.percent+'%'+(band.hasStudent?' 학생 A 포함':''));
+      button.setAttribute('aria-label',band.label+'점 '+band.count+'명 '+band.percent+'%'+(band.hasStudent?' 학생 '+id+' 포함':''));
       range.textContent=band.label+'점';
+      range.dataset.id=id;
       meter.value=band.percent;
       count.textContent=band.count+'명';
       ratio.textContent=band.percent+'%';
@@ -129,6 +131,7 @@ export function setupStatistics(changeScale,repaint,announce) {
     const title=series.title+' '+bin.label+'점 / '+bin.count+'명';
     const marks=make('table');
     marks.setAttribute('aria-label',title+'의 원점수와 환산점수');
+    marks.style.minWidth=(bin.count*32+58)+'px';
     for(const key of ['raw','scaled']) {
       const row=make('tr');
       const heading=make('th',data[key].title);
@@ -136,11 +139,15 @@ export function setupStatistics(changeScale,repaint,announce) {
       if (key===basis) row.className='chosen';
       row.append(heading);
       for(const pair of bin.rows) {
-        const mark=make('td',pair[key]);
-        if(pair.focus) {
-          mark.className='is-a';
-          mark.setAttribute('aria-label','학생 A '+pair[key]+'점');
-        }
+        const mark=make('td');
+        const action=make('button',pair[key]);
+        action.type='button';
+        action.dataset.id=pair.id;
+        action.setAttribute('aria-haspopup','dialog');
+        action.setAttribute('aria-label','학생 '+pair.id+' '+data[key].title+' '+pair[key]+'점. 답안과 피드백 보기');
+        action.onclick=()=>preview(pair.id);
+        mark.append(action);
+        if(pair.focus) mark.className='is-a';
         row.append(mark);
       }
       marks.append(row);
@@ -149,10 +156,13 @@ export function setupStatistics(changeScale,repaint,announce) {
     $('#locate-a').hidden=bin.hasStudent;
     $('#a-key').hidden=!bin.hasStudent;
     $('#marks').replaceChildren(bin.count?marks:make('em','이 구간에 해당하는 답안이 없습니다.'));
+    const area=$('#marks');
+    const target=area.querySelector('.is-a');
+    area.scrollLeft=target?target.offsetLeft-(area.clientWidth-target.clientWidth)/2:0;
     return {series, index:chosen()};
   }
   function snapshot(total,max,first) {
-    const series=cohort(total,max)[basis];
+    const series=cohort(total,max,book.roster(),book.active.id)[basis];
     return {series,index:first?series.currentBand:chosen()};
   }
   return {render,snapshot,resetSelection};
