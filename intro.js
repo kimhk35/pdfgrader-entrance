@@ -1,10 +1,15 @@
-import { renderFolio, compareReview, renderPrintRadar } from './folio.js?v=25';
-import { criteria, scales, readExample, signed, reviewSummary } from './example.js?v=25';
-import { setupStatistics } from './stats.js?v=25';
+import { renderFolio, compareReview, renderPrintRadar } from './folio.js?v=26';
+import { criteria, scales, readExample, signed, reviewSummary } from './example.js?v=26';
+import { setupStatistics } from './stats.js?v=26';
 
-import { createClassroom, suggestion } from './answers.js?v=25';
-import { setupLedger } from './ledger.js?v=25';
+import { createCourse, suggestion } from './answers.js?v=26';
+import { setupLedger } from './ledger.js?v=26';
 
+// Old links open the same assignment without discarding the current review.
+function upgradeLink() {
+  if (location.hash==='#class') history.replaceState(null,'','#course');
+}
+upgradeLink();
 const $ = selector => document.querySelector(selector);
 const all = selector => Array.from(document.querySelectorAll(selector));
 const put = (selector, value) => all(selector).forEach(el => { el.textContent = value; });
@@ -69,7 +74,7 @@ function stop() { film.pause(); large.pause(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 motion.addEventListener('change', () => { if (motion.matches) stop(); });
 const conn = navigator.connection;
-if (!['#scores','#faculty','#feedback','#stats','#class'].includes(location.hash) && !document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
+if (!['#scores','#faculty','#feedback','#stats','#course'].includes(location.hash) && !document.hidden && !motion.matches && !conn?.saveData && !['2g','slow-2g'].includes(conn?.effectiveType)) start(film);
 updateVideo();
 
 let pendingScene = -1;
@@ -145,8 +150,8 @@ for (const event of ['timeupdate','seeking','play']) large.addEventListener(even
 
 const tabs = all('[role=tab]');
 const panels = tabs.map(button => $('#' + button.getAttribute('aria-controls')));
-const classroom=createClassroom();
-let record=classroom.active;
+const course=createCourse();
+let record=course.active;
 record.lead=$('#source').firstChild.textContent;
 record.marked=$('#source mark').textContent;
 let scores=record.points.slice();
@@ -208,7 +213,7 @@ marker.onclick = () => {
   marker.textContent = isOff ? '강조 켜기' : '강조 끄기';
 };
 function updateSource() {
-  put('[data-student]','학생 '+record.id);
+  put('[data-student]','수강생 '+record.id);
   put('[data-letter]',record.id);
   for(const host of [$('#source'),$('#print-source')]) {
     host.replaceChildren(record.lead,el('mark',record.marked));
@@ -328,14 +333,14 @@ function refresh(message) {
   const delta = report.delta ? signed(report.delta) + '점' : '총점 유지';
   put('#diff', report.changes.length ? report.changes.length+'개 수정 / '+delta : '최초 '+initial.total+'점');
   $('.report-page').classList.toggle('for-teacher', !student);
-  put('#notes-title',student ? '내 문장 고쳐 쓰기' : '교수 검토 메모');
-  put('[data-title]',student ? '학생 피드백지' : '교수용 보고서');
-  put('[data-topic]',student ? '글에서 찾은 관점' : '점수 검토 내역');
+  put('#notes-title',student ? '보고서 수정 계획' : '교수 검토 메모');
+  put('[data-title]',student ? '수강생 피드백지' : '교수용 보고서');
+  put('[data-topic]',student ? '보고서의 강점' : '점수 검토 내역');
   put('[data-comment]',student ?
     record.comment :
     report.changes.length ? reviewSummary(report) :
     '다섯 항목의 예시 점수를 그대로 적용했습니다. ' + formula + rounding);
-  put('[data-topic2]',student ? '다음 글쓰기 제안 / ' + (pick>=0?criteria[pick].title:'심화 질문') : '검토할 항목');
+  put('[data-topic2]',student ? '보고서 보완 제안 / ' + (pick>=0?criteria[pick].title:'심화 질문') : '검토할 항목');
   put('[data-action]',student ? suggestion(record,pick) : report.total === report.max ?
     '모든 항목이 만점입니다. 수업 사례를 다른 교과까지 넓혀 보도록 안내할 수 있습니다.' :
     report.lowest.length === criteria.length ? '다섯 항목의 득점 비율이 같습니다. 같은 수준의 근거가 각 항목에 있는지 확인하세요.' :
@@ -345,7 +350,7 @@ function refresh(message) {
 scale.onchange = () => edit(scores,Number(scale.value),selectedCriterion,'환산 만점 변경. ');
 $('#reset-grades').onclick = () => {
   focusRow(-1,false);
-  edit(record.points,30,-1,'현재 학생의 점수와 학급 환산 만점을 초기화했습니다. ');
+  edit(record.points,30,-1,'현재 수강생의 점수와 과제 환산 만점을 초기화했습니다. ');
 };
 function chooseDocument(type) {
   audience = type;
@@ -359,7 +364,7 @@ for (const button of all('[data-doc]')) button.onclick = () => {
 $('#print-report').onclick = () => window.print();
 $('#print-stats').onclick = () => window.print();
 function useStudent(id) {
-  record=classroom.choose(id);
+  record=course.choose(id);
   edits=record.edits;
   scores=edits.snapshot().points;
   selectedCriterion=-1;
@@ -372,20 +377,20 @@ function useStudent(id) {
   updateSource();
   stats.resetSelection();
 }
-const ledger=setupLedger(classroom,show,(id,target)=>{
+const ledger=setupLedger(course,show,(id,target)=>{
   useStudent(id);
-  chooseDocument('student');
-  activate(target==='feedback'?2:1);
-  say('학생 '+id+'의 답안을 열었습니다.');
+  chooseDocument(target==='faculty'?'teacher':'student');
+  activate(target==='review'?1:2);
+  say('수강생 '+id+'의 제출물을 열었습니다.');
 });
 $('#open-ledger').hidden=false;
 $('#open-ledger').onclick=()=>ledger(record.id);
 $('#ledger').addEventListener('close',()=>{
-  if(location.hash==='#class') history.replaceState(null,'','#stats');
+  if(location.hash==='#course') history.replaceState(null,'','#stats');
 });
 const stats=setupStatistics(
   max=>edit(scores,max,selectedCriterion,'환산 만점 '+max+'점. '),
-  updateDesk,say,classroom,id=>ledger(id,true)
+  updateDesk,say,course,id=>ledger(id,true)
 );
 function activePractice(points) {
   const selected = $('#practice').value;
@@ -396,7 +401,7 @@ function activePractice(points) {
 function viewName() {
   return activeStep===3 ? 'stats' : activeStep === 2 ? audience : 'review';
 }
-const titles={student:'학생 피드백지',teacher:'교수용 보고서',review:'채점 기록',stats:'통계 비교'};
+const titles={student:'수강생 피드백지',teacher:'교수용 보고서',review:'채점 기록',stats:'통계 비교'};
 function updateDesk() {
   const live = activeStep !== 0 || record.id!=='A';
   if (live) film.pause();
@@ -410,14 +415,14 @@ function updateDesk() {
   $('.entry-sheet').setAttribute('aria-labelledby',live ? 'work-title' : 'headline');
   if (!live) return;
   const mode=viewName();
-  $('#replay-scene').lastChild.nodeValue=record.id==='A'?'예시 영상':'A 예시 영상';
+  $('#replay-scene').lastChild.nodeValue=record.id==='A'?'예시 영상':'보고서 A 영상';
   const max=Number(scale.value);
   const summary=mode==='stats' ? stats.render(readExample(scores,max).total,max) : null;
   const caption=$('.live-caption');
   caption.querySelector('strong').hidden=!!summary;
   caption.lastElementChild.hidden=!!summary;
   put('#scene-label',summary ? summary.series.title+' 분포 / 20명' : titles[mode]);
-  put('.work-heading > span',summary?'가상 학급 20명':'학생 '+record.id);
+  put('.work-heading > span',summary?'제출물 20건':'수강생 '+record.id);
   put('#zoom-inline span',summary?'분포 확대':activeStep===2?'그래프 보기':'채점지 보기');
   $('#folio-zoom').setAttribute('aria-label',titles[mode]+' 크게 보기');
   renderFolio($('#live-folio'),scores,max,mode,summary?.index??selectedCriterion,activePractice(scores),false,summary?.series,record);
@@ -433,13 +438,13 @@ function showVersion(which) {
   const summary=mode==='stats' ? stats.snapshot(result.total,max,which==='initial') : null;
   renderFolio($('#flat-folio'),points,max,mode,summary?.index??selectedCriterion,activePractice(points),true,summary?.series,record);
   const caption = which==='initial' ? '최초 점수' : n ? n+'개 항목 수정' : '최초 점수와 동일';
-  const detail = summary ? '붉은 원판은 학생 '+record.id+'의 점수입니다.' : mode==='student' ? '축마다 항목별 득점 비율을 나타냅니다.' :
+  const detail = summary ? '붉은 원판은 수강생 '+record.id+'의 점수입니다.' : mode==='student' ? '축마다 항목별 득점 비율을 나타냅니다.' :
     n && which!=='initial' ? '바뀐 막대의 세로선은 최초 점수입니다.' : '';
   put('#change-note',caption + '. 환산점수 ' + result.scaled + ' / ' + max + '. ' + detail);
 }
 function restore(state,message) {
   if (state.selected !== selectedCriterion && $('.explain[aria-expanded=true]')) focusRow(-1,false);
-  classroom.shareScale(state.scale);
+  course.shareScale(state.scale);
   scores = state.points;
   scale.value = String(state.scale);
   selectedCriterion = state.selected;
@@ -488,12 +493,13 @@ $('#practice').onchange = () => {
 
 $('[role=tablist]').hidden = false;
 function route(initial) {
+  upgradeLink();
   const hash = location.hash;
-  if($('#ledger').open && hash!=='#class') $('#ledger').close();
-  const at = hash === '#stats' || hash==='#class' ? 3 : hash === '#scores' ? 1 : ['#feedback','#faculty'].includes(hash) ? 2 : 0;
+  if($('#ledger').open && hash!=='#course') $('#ledger').close();
+  const at = hash === '#stats' || hash==='#course' ? 3 : hash === '#scores' ? 1 : ['#feedback','#faculty'].includes(hash) ? 2 : 0;
   if (at === 2) chooseDocument(hash === '#faculty' ? 'teacher' : 'student');
   activate(at,!initial,false);
-  if(hash==='#class' && !$('#ledger').open) ledger(record.id);
+  if(hash==='#course' && !$('#ledger').open) ledger(record.id);
 }
 window.addEventListener('hashchange', () => route(false));
 refresh();

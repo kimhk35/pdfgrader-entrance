@@ -1,4 +1,4 @@
-import { criteria, readExample, signed, reviewSummary } from './example.js?v=25';
+import { criteria, readExample, signed, reviewSummary } from './example.js?v=26';
 
 // Page coordinates follow the camera used to render the folio. The page labels
 // stay as vectors at every zoom level and share the numbers used in print.
@@ -141,7 +141,7 @@ export function renderStacks(svg,series) {
 }
 
 function describeDistribution(series) {
-  return series.title+' '+series.max+'점 만점. 학생 '+series.student+' '+series.current+'점. '+
+  return series.title+' '+series.max+'점 만점. 수강생 '+series.student+' '+series.current+'점. '+
     series.bands.map(row=>row.label+'점 '+row.count+'명').join('. ');
 }
 
@@ -151,9 +151,9 @@ function cohortPage(page,series,selected,id) {
   const body=draw(page,'g',{transform:'translate(0 263)'});
   drawStacks(body,series,selected,id);
   label(page,67,850,'원판 1개 = 1명',33,muted);
-  label(page,912,850,'학생 '+series.student+'   '+series.current+'점',37,wine,'end',750);
+  label(page,912,850,'수강생 '+series.student+'   '+series.current+'점',37,wine,'end',750);
   line(page,65,897,915,897,ink,4);
-  const cols=[['가상 학급',series.size+'명'],['평균',series.mean+'점'],['중앙값',series.median+'점']];
+  const cols=[['제출물',series.size+'건'],['평균',series.mean+'점'],['중앙값',series.median+'점']];
   cols.forEach(([key,value],i)=>{
     const x=197+293*i;
     label(page,x,983,key,36,muted,'middle');
@@ -169,12 +169,12 @@ function pageArt(page,points,scale,view,selected,focus,series,id,record) {
   band(page,30,30,920,1144,'#fbf6e8',2).setAttribute('fill-opacity','.10');
   draw(page,'path',{d:'M600 32H32V1172H948V32H828 M600 44H44V1160H936V44H828',fill:'none',stroke:rule,'stroke-width':2});
   label(page,65,126,'McKAY',69,wine,'start',700,'numeral');
-  label(page,367,123,series?'통계 비교':student?'학생 피드백지':teacher?'교수용 보고서':'채점 기록',34,muted);
-  if (student||teacher) label(page,914,123,'학생 '+record.id,34,wine,'end');
+  label(page,367,123,series?'통계 비교':student?'수강생 피드백지':teacher?'교수용 보고서':'채점 기록',34,muted);
+  if (student||teacher) label(page,914,123,'수강생 '+record.id,34,wine,'end');
   line(page,65,159,915,159,ink,4);
   if (series) return cohortPage(page,series,selected,id);
   label(page,65,235,'AI와 교육',53,ink,'start',800,'serif');
-  label(page,914,226,student?'항목별 득점 비율':teacher?'검토 전후 비교':'학생 '+record.id,33,muted,'end');
+  label(page,914,226,student?'항목별 득점 비율':teacher?'검토 전후 비교':'수강생 '+record.id,33,muted,'end');
   if (student) radar(page,points,focus);
   else bars(page,points,teacher,selected,record.points);
   line(page,65,897,915,897,ink,4);
@@ -202,10 +202,10 @@ export function renderFolio(svg,points,scale,view,selected,focus,flat,series,rec
   }
   const info = readExample(points,scale);
   const summary = criteria.map((c,i)=> {
-    const guide = view==='student' && focus===i ? '연습 항목 ' : '';
+    const guide = view==='student' && focus===i ? '보완 항목 ' : '';
     return guide+c.title+' '+c.max+'점 중 '+points[i]+'점';
   }).join('. ');
-  svg.setAttribute('aria-label','학생 '+record.id+'. 원점수 '+info.total+'점. 환산점수 '+scale+'점 중 '+info.scaled+'점. '+summary);
+  svg.setAttribute('aria-label','수강생 '+record.id+'. 원점수 '+info.total+'점. 환산점수 '+scale+'점 중 '+info.scaled+'점. '+summary);
 }
 export function renderPrintRadar(svg, points, focus, means) {
   svg.replaceChildren();

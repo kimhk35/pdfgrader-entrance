@@ -1,6 +1,6 @@
-import { convertTotal, scales } from './example.js?v=25';
-import { cohort, formatNumber } from './cohort.js?v=25';
-import { renderStacks } from './folio.js?v=25';
+import { convertTotal, scales } from './example.js?v=26';
+import { cohort, formatNumber } from './cohort.js?v=26';
+import { renderStacks } from './folio.js?v=26';
 
 const $ = s=>document.querySelector(s);
 const make = (tag,content) => {
@@ -28,16 +28,16 @@ function preparePrint(data) {
   const equation=raw.current+' ÷ 100 × '+scaled.max+' = '+value+
     (value===scaled.current ? '' : ' → '+scaled.current)+'점';
   $('#stat-equation').textContent=equation+'. '+(data.low===data.high?'':note+'. ')+
-    (scaled.same===1?'같은 환산점수를 받은 다른 학생은 없습니다.':'같은 환산점수를 받은 학생은 검토 중인 학생을 포함해 '+scaled.same+'명입니다.');
+    (scaled.same===1?'같은 환산점수를 받은 다른 수강생은 없습니다.':'같은 환산점수를 받은 수강생은 검토 중인 수강생을 포함해 '+scaled.same+'명입니다.');
   const list=$('#stat-pairs');
   list.replaceChildren();
   for(let i=0;i<pairs.length;i+=10){
     const table=make('table');
     const chunk=pairs.slice(i,i+10);
-    table.setAttribute('aria-label','가상 답안 '+(i+1)+'번부터 '+(i+chunk.length)+'번');
+    table.setAttribute('aria-label','가상 제출물 '+(i+1)+'번부터 '+(i+chunk.length)+'번');
     for(const key of ['id','raw','scaled']){
       const row=make('tr');
-      const th=make('th',key==='id'?'학생':key==='raw'?'원점수':'환산점수');
+      const th=make('th',key==='id'?'수강생':key==='raw'?'원점수':'환산점수');
       th.scope='row';
       row.append(th);
       for(const pair of chunk){
@@ -114,13 +114,13 @@ export function setupStatistics(changeScale,repaint,announce,book,preview) {
     $('#stat-mean').textContent=formatNumber(series.mean);
     $('#stat-median').textContent=formatNumber(series.median);
     $('#interval').textContent=data.note;
-    $('#stat-ties').textContent='해당 학생 '+data.scaled.same+'명';
+    $('#stat-ties').textContent='동일 점수 '+data.scaled.same+'명';
     $('#bin-heading').textContent=series.title+' 분포';
     for (const [i,band] of series.bands.entries()) {
       const {button,range,meter,count,ratio}=bandButtons[i];
       button.setAttribute('aria-pressed',String(i===chosen()));
       button.classList.toggle('has-a',band.hasStudent);
-      button.setAttribute('aria-label',band.label+'점 '+band.count+'명 '+band.percent+'%'+(band.hasStudent?' 학생 '+id+' 포함':''));
+      button.setAttribute('aria-label',band.label+'점 '+band.count+'명 '+band.percent+'%'+(band.hasStudent?' 수강생 '+id+' 포함':''));
       range.textContent=band.label+'점';
       range.dataset.id=id;
       meter.value=band.percent;
@@ -144,7 +144,7 @@ export function setupStatistics(changeScale,repaint,announce,book,preview) {
         action.type='button';
         action.dataset.id=pair.id;
         action.setAttribute('aria-haspopup','dialog');
-        action.setAttribute('aria-label','학생 '+pair.id+' '+data[key].title+' '+pair[key]+'점. 답안과 피드백 보기');
+        action.setAttribute('aria-label','수강생 '+pair.id+' '+data[key].title+' '+pair[key]+'점. 제출물과 피드백 보기');
         action.onclick=()=>preview(pair.id);
         mark.append(action);
         if(pair.focus) mark.className='is-a';
@@ -155,7 +155,7 @@ export function setupStatistics(changeScale,repaint,announce,book,preview) {
     $('#band-label').textContent=title;
     $('#locate-a').hidden=bin.hasStudent;
     $('#a-key').hidden=!bin.hasStudent;
-    $('#marks').replaceChildren(bin.count?marks:make('em','이 구간에 해당하는 답안이 없습니다.'));
+    $('#marks').replaceChildren(bin.count?marks:make('em','이 구간에 해당하는 제출물이 없습니다.'));
     const area=$('#marks');
     const target=area.querySelector('.is-a');
     area.scrollLeft=target?target.offsetLeft-(area.clientWidth-target.clientWidth)/2:0;

@@ -1,6 +1,6 @@
-import { convertTotal, totalOf } from './example.js?v=25';
+import { convertTotal, totalOf } from './example.js?v=26';
 
-import { examples } from './answers.js?v=25';
+import { examples } from './answers.js?v=26';
 
 const initialClass=examples.map(row=>({id:row.id,raw:totalOf(row.points)}));
 export const formatNumber = value => Number(value.toFixed(2)).toString();
@@ -33,7 +33,7 @@ function series(pairs, key, max) {
 }
 
 export function cohort(total,scale,rows=initialClass,student='A') {
-  if(rows.filter(row=>row.id===student).length!==1) throw new RangeError('학생을 확인하세요.');
+  if(rows.filter(row=>row.id===student).length!==1) throw new RangeError('수강생을 확인하세요.');
   const pairs = rows.map(row=>{
     const focus=row.id===student;
     const raw=focus ? total : row.raw;

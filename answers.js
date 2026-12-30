@@ -1,4 +1,4 @@
-import { criteria, original, readExample, makeHistory, totalOf } from './example.js?v=25';
+import { criteria, original, readExample, makeHistory, totalOf } from './example.js?v=26';
 
 // All excerpts and comments below are fictional teaching examples. The first
 // answer keeps the text already available to readers without JavaScript.
@@ -88,27 +88,51 @@ export const examples=cases.map(([id,points,lead,marked,comment,next])=>{
   return {id,points,lead,marked,comment,next,initialFocus:criteria.indexOf(report.lowest[0])};
 });
 
-export function createClassroom() {
+export function createCourse() {
   const records=examples.map(example=>({
     ...example, edits:makeHistory(example.points), practice:'auto'
   }));
   let current=records[0];
+  // A review covers the displayed rubric, conversion and feedback choice.
+  // Undoing an edit to those exact values restores the corresponding mark.
+  const checked=new Map();
+  function fingerprint(record) {
+    const {points,scale}=record.edits.snapshot();
+    return [scale,...points,record.practice].join('/');
+  }
+  function reviewed(r) { return checked.get(r.id)===fingerprint(r); }
+  function toggleReview(id) {
+    const r=records.find(item=>item.id===id);
+    if(!r) throw new RangeError('제출물을 찾을 수 없습니다.');
+    if(reviewed(r)) checked.delete(id);
+    else checked.set(id,fingerprint(r));
+    return reviewed(r);
+  }
   function choose(id) {
     const row=records.find(r=>r.id===id);
-    if(!row) throw new RangeError('답안을 찾을 수 없습니다.');
+    if(!row) throw new RangeError('제출물을 찾을 수 없습니다.');
     current=row;
     return row;
   }
   function roster() {
     return records.map(r=>{
       const {points}=r.edits.snapshot();
-      return {...r,initial:r.points,points,raw:totalOf(points)};
+      return {...r,initial:r.points,points,raw:totalOf(points),reviewed:reviewed(r)};
     });
   }
   function shareScale(max) {
     for(const item of records) if(item!==current) item.edits.syncScale(max);
   }
-  return {choose,roster,shareScale,get active(){return current;}};
+  return {choose,roster,shareScale,toggleReview,get active(){return current;}};
+}
+
+export function nextPending(rows,id) {
+  const i=rows.findIndex(r=>r.id===id);
+  for(let n=1;n<=rows.length;n++) {
+    const row=rows[(i+n)%rows.length];
+    if(!row.reviewed) return row;
+  }
+  return null;
 }
 
 export function suggestion(row,focus) {
